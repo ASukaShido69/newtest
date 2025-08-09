@@ -4,7 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -17,12 +23,42 @@ import type { Question, ExamConfig } from "@/lib/types";
 const EXAM_DURATION = 3 * 60 * 60;
 
 const categories = [
-  { id: "ความสามารถทั่วไป", name: "ความสามารถทั่วไป", color: "bg-blue-500", darkColor: "bg-blue-600" },
-  { id: "ภาษาไทย", name: "ภาษาไทย", color: "bg-green-500", darkColor: "bg-green-600" },
-  { id: "คอมพิวเตอร์ (เทคโนโลยีสารสนเทศ)", name: "คอมพิวเตอร์", color: "bg-purple-500", darkColor: "bg-purple-600" },
-  { id: "ภาษาอังกฤษ", name: "ภาษาอังกฤษ", color: "bg-red-500", darkColor: "bg-red-600" },
-  { id: "สังคม วัฒนธรรม จริยธรรม และอาเซียน", name: "สังคม วัฒนธรรม", color: "bg-yellow-500", darkColor: "bg-yellow-600" },
-  { id: "กฎหมายที่ประชาชนควรรู้", name: "กฎหมาย", color: "bg-indigo-500", darkColor: "bg-indigo-600" },
+  {
+    id: "ความสามารถทั่วไป",
+    name: "ความสามารถทั่วไป",
+    color: "bg-blue-500",
+    darkColor: "bg-blue-600",
+  },
+  {
+    id: "ภาษาไทย",
+    name: "ภาษาไทย",
+    color: "bg-green-500",
+    darkColor: "bg-green-600",
+  },
+  {
+    id: "คอมพิวเตอร์ (เทคโนโลยีสารสนเทศ)",
+    name: "คอมพิวเตอร์",
+    color: "bg-purple-500",
+    darkColor: "bg-purple-600",
+  },
+  {
+    id: "ภาษาอังกฤษ",
+    name: "ภาษาอังกฤษ",
+    color: "bg-red-500",
+    darkColor: "bg-red-600",
+  },
+  {
+    id: "สังคม วัฒนธรรม จริยธรรม และอาเซียน",
+    name: "สังคม วัฒนธรรม",
+    color: "bg-yellow-500",
+    darkColor: "bg-yellow-600",
+  },
+  {
+    id: "กฎหมายที่ประชาชนควรรู้",
+    name: "กฎหมาย",
+    color: "bg-indigo-500",
+    darkColor: "bg-indigo-600",
+  },
 ];
 
 export default function ExamPage() {
@@ -39,16 +75,18 @@ export default function ExamPage() {
   const [examConfig, setExamConfig] = useState<any>(null);
   const [showNavigationGrid, setShowNavigationGrid] = useState(false);
   const [examQuestions, setExamQuestions] = useState<Question[]>([]);
-  const [autoSaveStatus, setAutoSaveStatus] = useState<"saved" | "saving" | "error">("saved");
+  const [autoSaveStatus, setAutoSaveStatus] = useState<
+    "saved" | "saving" | "error"
+  >("saved");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [darkMode, setDarkMode] = useState(false);
 
   // Dark mode effect
   useEffect(() => {
     if (darkMode) {
-      document.documentElement.classList.add('dark');
+      document.documentElement.classList.add("dark");
     } else {
-      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.remove("dark");
     }
   }, [darkMode]);
 
@@ -92,7 +130,10 @@ export default function ExamPage() {
       const config: ExamConfig = JSON.parse(savedConfig);
       setExamConfig(config);
       // Ensure the number of questions is limited to 150
-      const limitedConfig = { ...config, numberOfQuestions: Math.min(config.numberOfQuestions, 150) };
+      const limitedConfig = {
+        ...config,
+        numberOfQuestions: Math.min(config.numberOfQuestions, 150),
+      };
       generateExam(limitedConfig);
     } else {
       toast({
@@ -137,55 +178,63 @@ export default function ExamPage() {
     if (examQuestions.length > 0) {
       setAutoSaveStatus("saving");
       const saveTimer = setTimeout(() => {
-        localStorage.setItem("examProgress", JSON.stringify({
-          answers,
-          currentQuestionIndex,
-          bookmarkedQuestions: Array.from(bookmarkedQuestions),
-          startTime: startTime?.toISOString(), // Use optional chaining for startTime
-          examQuestions: examQuestions, // Save the current set of questions
-        }));
+        localStorage.setItem(
+          "examProgress",
+          JSON.stringify({
+            answers,
+            currentQuestionIndex,
+            bookmarkedQuestions: Array.from(bookmarkedQuestions),
+            startTime: startTime?.toISOString(),
+            examQuestions: examQuestions,
+          }),
+        );
         setAutoSaveStatus("saved");
       }, 1000);
 
       return () => clearTimeout(saveTimer);
     }
-  }, [answers, currentQuestionIndex, bookmarkedQuestions, startTime, examQuestions]); // Dependencies added
+  }, [
+    answers,
+    currentQuestionIndex,
+    bookmarkedQuestions,
+    startTime,
+    examQuestions,
+  ]);
 
   // Load saved progress
   useEffect(() => {
     const savedProgress = localStorage.getItem("examProgress");
-    const savedConfig = localStorage.getItem("examConfig"); // Also load saved config to ensure consistency
+    const savedConfig = localStorage.getItem("examConfig");
 
     if (savedProgress && savedConfig) {
       const progress = JSON.parse(savedProgress);
       const config = JSON.parse(savedConfig);
 
-      // Basic check to see if loaded progress matches current exam config (e.g., exam ID or type)
-      // This is a simplified check; a more robust solution might involve exam IDs.
-      if (config.examId === examConfig?.examId || !examConfig) { // If no examConfig is set yet, or if IDs match
+      if (config.examId === examConfig?.examId || !examConfig) {
         setAnswers(progress.answers || {});
         setCurrentQuestionIndex(progress.currentQuestionIndex || 0);
         setBookmarkedQuestions(progress.bookmarkedQuestions || []);
         if (progress.startTime) {
           setStartTime(new Date(progress.startTime));
         }
-        // Ensure loaded questions are also within the limit
         setExamQuestions(progress.examQuestions.slice(0, 150) || []);
       } else {
-        // If configs don't match, clear saved progress and start fresh
         localStorage.removeItem("examProgress");
-        // Re-generate exam if config changed
-        const limitedConfig = { ...config, numberOfQuestions: Math.min(config.numberOfQuestions, 150) };
+        const limitedConfig = {
+          ...config,
+          numberOfQuestions: Math.min(config.numberOfQuestions, 150),
+        };
         generateExam(limitedConfig);
       }
     } else if (savedConfig && !savedProgress) {
-        // If config exists but no progress, generate exam
-        const config = JSON.parse(savedConfig);
-        const limitedConfig = { ...config, numberOfQuestions: Math.min(config.numberOfQuestions, 150) };
-        generateExam(limitedConfig);
+      const config = JSON.parse(savedConfig);
+      const limitedConfig = {
+        ...config,
+        numberOfQuestions: Math.min(config.numberOfQuestions, 150),
+      };
+      generateExam(limitedConfig);
     }
-  }, [examConfig]); // Depend on examConfig to re-evaluate on load
-
+  }, [examConfig]);
 
   const submitExamMutation = useMutation({
     mutationFn: async (examData: any) => {
@@ -213,7 +262,7 @@ export default function ExamPage() {
   const handleAnswerSelect = (answerIndex: number) => {
     const currentQuestion = examQuestions[currentQuestionIndex];
     if (currentQuestion) {
-      setAnswers(prev => ({
+      setAnswers((prev) => ({
         ...prev,
         [currentQuestion.id]: answerIndex,
       }));
@@ -222,24 +271,23 @@ export default function ExamPage() {
 
   const handleNextQuestion = () => {
     if (currentQuestionIndex < examQuestions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
+      setCurrentQuestionIndex((prev) => prev + 1);
     } else {
-      // If on the last question, show the submit confirmation
       setShowConfirmSubmit(true);
     }
   };
 
   const handlePreviousQuestion = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
+      setCurrentQuestionIndex((prev) => prev - 1);
     }
   };
 
   const toggleBookmark = (questionId: string) => {
-    setBookmarkedQuestions(prev =>
+    setBookmarkedQuestions((prev) =>
       prev.includes(questionId)
-        ? prev.filter(id => id !== questionId)
-        : [...prev, questionId]
+        ? prev.filter((id) => id !== questionId)
+        : [...prev, questionId],
     );
   };
 
@@ -249,15 +297,20 @@ export default function ExamPage() {
   };
 
   const handleSubmitExam = () => {
-    if (!startTime) return; // Should not happen if exam started
+    if (!startTime) return;
 
     const endTime = new Date();
-    const timeSpent = Math.floor((endTime.getTime() - startTime.getTime()) / 1000);
+    const timeSpent = Math.floor(
+      (endTime.getTime() - startTime.getTime()) / 1000,
+    );
 
     let correctAnswers = 0;
-    const categoryBreakdown: Record<string, { correct: number; total: number }> = {};
+    const categoryBreakdown: Record<
+      string,
+      { correct: number; total: number }
+    > = {};
 
-    examQuestions.forEach(question => {
+    examQuestions.forEach((question) => {
       const userAnswer = answers[question.id];
       const isCorrect = userAnswer === question.correctAnswerIndex;
 
@@ -279,20 +332,23 @@ export default function ExamPage() {
       totalQuestions: examQuestions.length,
       correctAnswers,
       timeSpent,
-      examType: examConfig?.type === "full" ? "สอบเต็มรูปแบบ" : "สอบแบบกำหนดเอง",
+      examType:
+        examConfig?.type === "full" ? "สอบเต็มรูปแบบ" : "สอบแบบกำหนดเอง",
       answersGiven: answers,
       categoryBreakdown,
       questions: examQuestions,
       bookmarkedQuestions: bookmarkedQuestions,
     };
 
-    // Store complete exam data for results page
-    localStorage.setItem("lastExamData", JSON.stringify({
-      score: examData,
-      questions: examQuestions,
-      answers: answers,
-      bookmarkedQuestions: bookmarkedQuestions
-    }));
+    localStorage.setItem(
+      "lastExamData",
+      JSON.stringify({
+        score: examData,
+        questions: examQuestions,
+        answers: answers,
+        bookmarkedQuestions: bookmarkedQuestions,
+      }),
+    );
 
     submitExamMutation.mutate(examData);
   };
@@ -303,7 +359,6 @@ export default function ExamPage() {
       description: "ระบบจะส่งข้อสอบโดยอัตโนมัติ",
       variant: "destructive",
     });
-    // Automatically submit after a short delay to allow the toast to be seen
     setTimeout(() => {
       handleSubmitExam();
     }, 1500);
@@ -329,183 +384,75 @@ export default function ExamPage() {
   const isLastQuestion = currentQuestionIndex === examQuestions.length - 1;
   const allQuestionsAnswered = answeredQuestions === examQuestions.length;
 
-  // Get category progress
   const getCategoryProgress = () => {
-    const categoryStats: Record<string, { total: number; answered: number; color: string }> = {};
-    
-    examQuestions.forEach(question => {
-      const categoryInfo = categories.find(cat => cat.id === question.category);
+    const categoryStats: Record<
+      string,
+      { total: number; answered: number; color: string }
+    > = {};
+
+    examQuestions.forEach((question) => {
+      const categoryInfo = categories.find(
+        (cat) => cat.id === question.category,
+      );
       const categoryKey = categoryInfo?.id || question.category;
-      
+
       if (!categoryStats[categoryKey]) {
         categoryStats[categoryKey] = {
           total: 0,
           answered: 0,
-          color: categoryInfo?.color || "bg-gray-500"
+          color: categoryInfo?.color || "bg-gray-500",
         };
       }
-      
+
       categoryStats[categoryKey].total++;
       if (answers[question.id] !== undefined) {
         categoryStats[categoryKey].answered++;
       }
     });
-    
+
     return categoryStats;
   };
 
-  // Filter questions by category
-  const filteredQuestions = selectedCategory === "all" 
-    ? examQuestions 
-    : examQuestions.filter(q => q.category === selectedCategory);
+  const filteredQuestions =
+    selectedCategory === "all"
+      ? examQuestions
+      : examQuestions.filter((q) => q.category === selectedCategory);
 
   const getQuestionsByCategory = (categoryId: string) => {
-    return examQuestions.filter(q => q.category === categoryId);
+    return examQuestions.filter((q) => q.category === categoryId);
   };
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'dark bg-gray-900' : 'bg-primary-bg'}`}>
-      {/* Exam Header */}
-      <div className={`border-b sticky top-0 z-10 backdrop-blur-sm transition-colors duration-300 ${
-        darkMode 
-          ? 'bg-gray-800/95 border-gray-700' 
-          : 'bg-white/95 border-secondary-gray'
-      }`}>
-        <div className="max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between mb-4">
-            <div className={`text-lg font-medium flex items-center gap-3 ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>
-              <BookOpen className="w-5 h-5 text-primary-blue" />
-              ข้อที่ <span className="text-primary-blue font-bold text-xl">{currentQuestionIndex + 1}</span> จาก{" "}
-              <span className="font-semibold">{examQuestions.length}</span>
-            </div>
-            <div className="flex items-center gap-4">
-              {/* Dark Mode Toggle */}
-              <div className="flex items-center gap-2">
-                <Sun className={`w-4 h-4 ${darkMode ? 'text-gray-400' : 'text-yellow-500'}`} />
-                <Switch
-                  checked={darkMode}
-                  onCheckedChange={setDarkMode}
-                  className="data-[state=checked]:bg-gray-600"
-                />
-                <Moon className={`w-4 h-4 ${darkMode ? 'text-blue-400' : 'text-gray-400'}`} />
-              </div>
-              <ExamTimer
-                duration={examConfig?.duration || EXAM_DURATION}
-                onTimeUp={handleTimeUp}
-                startTime={startTime}
-              />
-            </div>
-          </div>
-
-          {/* Enhanced Category Filter */}
-          <div className="mb-4">
-            <div className="flex items-center gap-3 mb-3">
-              <Filter className={`w-4 h-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`} />
-              <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                กรองตามวิชา:
-              </span>
-            </div>
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className={`w-80 ${darkMode ? 'bg-gray-700 border-gray-600 text-gray-200' : ''}`}>
-                <SelectValue placeholder="เลือกวิชา" />
-              </SelectTrigger>
-              <SelectContent className={darkMode ? 'bg-gray-700 border-gray-600' : ''}>
-                <SelectItem value="all" className={darkMode ? 'text-gray-200 focus:bg-gray-600' : ''}>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
-                    ทุกวิชา
-                  </div>
-                </SelectItem>
-                {categories.map((category) => (
-                  <SelectItem 
-                    key={category.id} 
-                    value={category.id}
-                    className={darkMode ? 'text-gray-200 focus:bg-gray-600' : ''}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className={`w-3 h-3 ${darkMode ? category.darkColor : category.color} rounded-full`}></div>
-                      {category.name}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Overall Progress Bar */}
-          <div className="mb-4">
-            <div className={`flex items-center justify-between text-xs mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-              <span>ความคืบหน้าโดยรวม</span>
-              <span>{progress.toFixed(1)}%</span>
-            </div>
-            <Progress value={progress} className={`w-full h-3 ${darkMode ? 'bg-gray-700' : ''}`} />
-          </div>
-          
-          {/* Enhanced Category Progress Bars */}
-          <div className="space-y-3 mb-4">
-            <h4 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-              ความคืบหน้าตามวิชา
-            </h4>
-            {Object.entries(getCategoryProgress()).map(([categoryId, stats]) => {
-              const categoryInfo = categories.find(cat => cat.id === categoryId);
-              const categoryProgress = (stats.answered / stats.total) * 100;
-              
-              return (
-                <div key={categoryId} className={`rounded-lg p-3 transition-colors ${
-                  darkMode ? 'bg-gray-800 border border-gray-700' : 'bg-gray-50 border border-gray-200'
-                }`}>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-3 h-3 rounded-full ${darkMode ? categoryInfo?.darkColor : categoryInfo?.color || stats.color}`}></div>
-                      <span className={`text-xs font-medium truncate ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
-                        {categoryInfo?.name || categoryId}
-                      </span>
-                    </div>
-                    <div className={`text-xs font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                      {stats.answered}/{stats.total}
-                    </div>
-                  </div>
-                  <div className={`w-full rounded-full h-2 ${darkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-                    <div 
-                      className={`h-2 rounded-full transition-all duration-500 ${darkMode ? categoryInfo?.darkColor : categoryInfo?.color || stats.color}`}
-                      style={{ width: `${categoryProgress}%` }}
-                    ></div>
-                  </div>
-                  <div className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                    {categoryProgress.toFixed(1)}% เสร็จสิ้น
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          
-          <div className="text-xs text-gray-600">
-            ความคืบหน้า: {progress.toFixed(1)}% • ตอบแล้ว: {answeredQuestions}/{examQuestions.length} ข้อ
-          </div>
-        </div>
-      </div>
-
+    <div
+      className={`min-h-screen transition-colors duration-300 ${darkMode ? "dark bg-gray-900" : "bg-primary-bg"}`}
+    >
       {/* Main Content Area */}
       <main className="max-w-6xl mx-auto px-4 py-6">
         {/* Navigation Grid Modal */}
         {showNavigationGrid && (
           <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 backdrop-blur-sm">
-            <div className={`rounded-2xl p-6 max-w-5xl w-full mx-4 max-h-[85vh] overflow-auto shadow-2xl border transition-colors ${
-              darkMode 
-                ? 'bg-gray-800 border-gray-700' 
-                : 'bg-white border-gray-200'
-            }`}>
+            <div
+              className={`rounded-2xl p-6 max-w-5xl w-full mx-4 max-h-[85vh] overflow-auto shadow-2xl border transition-colors ${
+                darkMode
+                  ? "bg-gray-800 border-gray-700"
+                  : "bg-white border-gray-200"
+              }`}
+            >
               <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-3">
-                  <BookOpen className={`w-6 h-6 ${darkMode ? 'text-blue-400' : 'text-primary-blue'}`} />
-                  <h3 className={`text-xl font-bold ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>
+                  <BookOpen
+                    className={`w-6 h-6 ${darkMode ? "text-blue-400" : "text-primary-blue"}`}
+                  />
+                  <h3
+                    className={`text-xl font-bold ${darkMode ? "text-gray-200" : "text-gray-800"}`}
+                  >
                     เลือกข้อสอบ
                   </h3>
                 </div>
                 <Button
                   variant="ghost"
                   onClick={() => setShowNavigationGrid(false)}
-                  className={`text-2xl font-light ${darkMode ? 'text-gray-400 hover:text-gray-200 hover:bg-gray-700' : 'text-gray-500 hover:text-gray-700'}`}
+                  className={`text-2xl font-light ${darkMode ? "text-gray-400 hover:text-gray-200 hover:bg-gray-700" : "text-gray-500 hover:text-gray-700"}`}
                 >
                   ✕
                 </Button>
@@ -514,57 +461,74 @@ export default function ExamPage() {
               {/* Category Filter in Navigation Grid */}
               <div className="mb-6">
                 <div className="flex items-center gap-3 mb-3">
-                  <Filter className={`w-4 h-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`} />
-                  <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                  <Filter
+                    className={`w-4 h-4 ${darkMode ? "text-gray-300" : "text-gray-600"}`}
+                  />
+                  <span
+                    className={`text-sm font-medium ${darkMode ? "text-gray-300" : "text-gray-600"}`}
+                  >
                     กรองตามวิชา:
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant={selectedCategory === "all" ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectedCategory("all")}
-                    className={`rounded-full ${selectedCategory === "all" 
-                      ? 'bg-primary-blue hover:bg-blue-600 text-white' 
-                      : darkMode 
-                        ? 'border-gray-600 text-gray-300 hover:bg-gray-700' 
-                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                    }`}
+                <Select
+                  value={selectedCategory}
+                  onValueChange={setSelectedCategory}
+                >
+                  <SelectTrigger
+                    className={`w-80 ${darkMode ? "bg-gray-700 border-gray-600 text-gray-200" : ""}`}
                   >
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
-                      ทุกวิชา
-                    </div>
-                  </Button>
-                  {categories.map((category) => (
-                    <Button
-                      key={category.id}
-                      variant={selectedCategory === category.id ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSelectedCategory(category.id)}
-                      className={`rounded-full ${selectedCategory === category.id
-                        ? 'bg-primary-blue hover:bg-blue-600 text-white'
-                        : darkMode
-                          ? 'border-gray-600 text-gray-300 hover:bg-gray-700'
-                          : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                      }`}
+                    <SelectValue placeholder="เลือกวิชา" />
+                  </SelectTrigger>
+                  <SelectContent
+                    className={darkMode ? "bg-gray-700 border-gray-600" : ""}
+                  >
+                    <SelectItem
+                      value="all"
+                      className={
+                        darkMode ? "text-gray-200 focus:bg-gray-600" : ""
+                      }
                     >
                       <div className="flex items-center gap-2">
-                        <div className={`w-3 h-3 ${darkMode ? category.darkColor : category.color} rounded-full`}></div>
-                        {category.name}
+                        <div className="w-3 h-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
+                        ทุกวิชา
                       </div>
-                    </Button>
-                  ))}
-                </div>
+                    </SelectItem>
+                    {categories.map((category) => (
+                      <SelectItem
+                        key={category.id}
+                        value={category.id}
+                        className={
+                          darkMode ? "text-gray-200 focus:bg-gray-600" : ""
+                        }
+                      >
+                        <div className="flex items-center gap-2">
+                          <div
+                            className={`w-3 h-3 ${darkMode ? category.darkColor : category.color} rounded-full`}
+                          ></div>
+                          {category.name}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="grid grid-cols-10 gap-3 mb-6">
-                {(selectedCategory === "all" ? examQuestions : examQuestions.filter(q => q.category === selectedCategory)).map((question, filteredIndex) => {
-                  const originalIndex = examQuestions.findIndex(q => q.id === question.id);
+                {(selectedCategory === "all"
+                  ? examQuestions
+                  : examQuestions.filter((q) => q.category === selectedCategory)
+                ).map((question, filteredIndex) => {
+                  const originalIndex = examQuestions.findIndex(
+                    (q) => q.id === question.id,
+                  );
                   const isAnswered = answers[question.id] !== undefined;
-                  const isBookmarked = bookmarkedQuestions.includes(question.id);
+                  const isBookmarked = bookmarkedQuestions.includes(
+                    question.id,
+                  );
                   const isCurrent = originalIndex === currentQuestionIndex;
-                  const categoryInfo = categories.find(cat => cat.id === question.category);
+                  const categoryInfo = categories.find(
+                    (cat) => cat.id === question.category,
+                  );
 
                   return (
                     <Button
@@ -574,15 +538,16 @@ export default function ExamPage() {
                       onClick={() => jumpToQuestion(originalIndex)}
                       className={`
                         relative min-w-[45px] h-12 text-sm font-bold transition-all duration-300 rounded-xl
-                        ${isCurrent
-                          ? `${darkMode ? 'bg-blue-600 hover:bg-blue-700 border-blue-500' : 'bg-blue-600 hover:bg-blue-700 border-blue-600'} text-white shadow-lg transform scale-105`
-                          : isAnswered
-                            ? `${darkMode ? 'bg-green-600 hover:bg-green-700 border-green-500' : 'bg-green-500 hover:bg-green-600 border-green-500'} text-white`
-                            : `${darkMode ? 'bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-200' : 'bg-white hover:bg-gray-50 border-gray-300 text-gray-700'}`
+                        ${
+                          isCurrent
+                            ? `${darkMode ? "bg-blue-600 hover:bg-blue-700 border-blue-500" : "bg-blue-600 hover:bg-blue-700 border-blue-600"} text-white shadow-lg transform scale-105`
+                            : isAnswered
+                              ? `${darkMode ? "bg-green-600 hover:bg-green-700 border-green-500" : "bg-green-500 hover:bg-green-600 border-green-500"} text-white`
+                              : `${darkMode ? "bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-200" : "bg-white hover:bg-gray-50 border-gray-300 text-gray-700"}`
                         }
                         ${isBookmarked ? (darkMode ? "ring-2 ring-yellow-500 ring-offset-2 ring-offset-gray-800" : "ring-2 ring-yellow-400 ring-offset-2") : ""}
                       `}
-                      title={`ข้อ ${originalIndex + 1} - ${categoryInfo?.name || question.category}${isBookmarked ? ' (บุ๊กมาร์ก)' : ''}${isAnswered ? ' (ตอบแล้ว)' : ''}`}
+                      title={`ข้อ ${originalIndex + 1} - ${categoryInfo?.name || question.category}${isBookmarked ? " (บุ๊กมาร์ก)" : ""}${isAnswered ? " (ตอบแล้ว)" : ""}`}
                     >
                       {originalIndex + 1}
                       {isBookmarked && (
@@ -591,33 +556,57 @@ export default function ExamPage() {
                         </span>
                       )}
                       {categoryInfo && (
-                        <div className={`absolute bottom-0 left-0 right-0 h-1 rounded-b-xl ${darkMode ? categoryInfo.darkColor : categoryInfo.color}`}></div>
+                        <div
+                          className={`absolute bottom-0 left-0 right-0 h-1 rounded-b-xl ${darkMode ? categoryInfo.darkColor : categoryInfo.color}`}
+                        ></div>
                       )}
                     </Button>
                   );
                 })}
               </div>
 
-              <div className={`grid grid-cols-2 md:grid-cols-4 gap-4 text-sm p-4 rounded-xl ${
-                darkMode ? 'bg-gray-700' : 'bg-gray-50'
-              }`}>
+              <div
+                className={`grid grid-cols-2 md:grid-cols-4 gap-4 text-sm p-4 rounded-xl ${
+                  darkMode ? "bg-gray-700" : "bg-gray-50"
+                }`}
+              >
                 <div className="flex items-center space-x-2">
                   <div className="w-5 h-5 bg-blue-600 rounded-lg shadow-sm"></div>
-                  <span className={darkMode ? 'text-gray-200' : 'text-gray-700'}>ข้อปัจจุบัน</span>
+                  <span
+                    className={darkMode ? "text-gray-200" : "text-gray-700"}
+                  >
+                    ข้อปัจจุบัน
+                  </span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <div className="w-5 h-5 bg-green-500 rounded-lg shadow-sm"></div>
-                  <span className={darkMode ? 'text-gray-200' : 'text-gray-700'}>ตอบแล้ว</span>
+                  <span
+                    className={darkMode ? "text-gray-200" : "text-gray-700"}
+                  >
+                    ตอบแล้ว
+                  </span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <div className={`w-5 h-5 rounded-lg shadow-sm border-2 ${
-                    darkMode ? 'bg-gray-600 border-gray-500' : 'bg-white border-gray-300'
-                  }`}></div>
-                  <span className={darkMode ? 'text-gray-200' : 'text-gray-700'}>ยังไม่ตอบ</span>
+                  <div
+                    className={`w-5 h-5 rounded-lg shadow-sm border-2 ${
+                      darkMode
+                        ? "bg-gray-600 border-gray-500"
+                        : "bg-white border-gray-300"
+                    }`}
+                  ></div>
+                  <span
+                    className={darkMode ? "text-gray-200" : "text-gray-700"}
+                  >
+                    ยังไม่ตอบ
+                  </span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <div className="w-5 h-5 bg-yellow-400 rounded-full shadow-sm"></div>
-                  <span className={darkMode ? 'text-gray-200' : 'text-gray-700'}>บุ๊กมาร์ก</span>
+                  <span
+                    className={darkMode ? "text-gray-200" : "text-gray-700"}
+                  >
+                    บุ๊กมาร์ก
+                  </span>
                 </div>
               </div>
             </div>
@@ -627,17 +616,21 @@ export default function ExamPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Question Content */}
           <div className="lg:col-span-2">
-            <Card className={`shadow-lg transition-colors ${
-              darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white'
-            }`}>
+            <Card
+              className={`shadow-lg transition-colors ${
+                darkMode ? "bg-gray-800 border-gray-700" : "bg-white"
+              }`}
+            >
               <CardContent className="p-6">
                 {/* Question Header */}
                 <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
                   <div className="flex items-center space-x-3 flex-wrap">
-                    <Badge 
-                      variant="secondary" 
+                    <Badge
+                      variant="secondary"
                       className={`px-4 py-2 text-sm font-semibold ${
-                        darkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'
+                        darkMode
+                          ? "bg-gray-700 text-gray-200"
+                          : "bg-gray-100 text-gray-800"
                       }`}
                     >
                       ข้อ {currentQuestionIndex + 1} / {examQuestions.length}
@@ -645,12 +638,14 @@ export default function ExamPage() {
                     <Badge
                       variant="outline"
                       className={`px-4 py-2 text-sm font-medium border-2 transition-colors ${
-                        darkMode 
-                          ? 'text-blue-400 border-blue-500 bg-blue-500/10' 
-                          : 'text-primary-blue border-primary-blue bg-blue-50'
+                        darkMode
+                          ? "text-blue-400 border-blue-500 bg-blue-500/10"
+                          : "text-primary-blue border-primary-blue bg-blue-50"
                       }`}
                     >
-                      {categories.find(cat => cat.id === currentQuestion.category)?.name || currentQuestion.category}
+                      {categories.find(
+                        (cat) => cat.id === currentQuestion.category,
+                      )?.name || currentQuestion.category}
                     </Badge>
                     <Badge
                       className={`px-4 py-2 text-sm font-medium border ${getDifficultyColor(currentQuestion.difficulty)}`}
@@ -661,18 +656,26 @@ export default function ExamPage() {
 
                   <div className="flex items-center space-x-3">
                     <Button
-                      variant={bookmarkedQuestions.includes(currentQuestion.id) ? "default" : "outline"}
+                      variant={
+                        bookmarkedQuestions.includes(currentQuestion.id)
+                          ? "default"
+                          : "outline"
+                      }
                       size="sm"
                       onClick={() => toggleBookmark(currentQuestion.id)}
                       className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-medium transition-all ${
                         bookmarkedQuestions.includes(currentQuestion.id)
-                          ? 'bg-yellow-500 hover:bg-yellow-600 text-white shadow-md transform scale-105'
+                          ? "bg-yellow-500 hover:bg-yellow-600 text-white shadow-md transform scale-105"
                           : darkMode
-                            ? 'border-gray-600 text-gray-300 hover:bg-gray-700'
-                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                            ? "border-gray-600 text-gray-300 hover:bg-gray-700"
+                            : "border-gray-300 text-gray-700 hover:bg-gray-50"
                       }`}
                     >
-                      <span className="text-lg">{bookmarkedQuestions.includes(currentQuestion.id) ? "🔖" : "📑"}</span>
+                      <span className="text-lg">
+                        {bookmarkedQuestions.includes(currentQuestion.id)
+                          ? "🔖"
+                          : "📑"}
+                      </span>
                       <span>บุ๊กมาร์ก</span>
                     </Button>
 
@@ -682,8 +685,8 @@ export default function ExamPage() {
                       onClick={() => setShowNavigationGrid(true)}
                       className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-medium transition-all ${
                         darkMode
-                          ? 'border-gray-600 text-gray-300 hover:bg-gray-700'
-                          : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                          ? "border-gray-600 text-gray-300 hover:bg-gray-700"
+                          : "border-gray-300 text-gray-700 hover:bg-gray-50"
                       }`}
                     >
                       <span className="text-lg">🗂️</span>
@@ -693,12 +696,16 @@ export default function ExamPage() {
                 </div>
 
                 {/* Question Text */}
-                <div className={`p-6 rounded-xl mb-6 ${
-                  darkMode ? 'bg-gray-700/50' : 'bg-gray-50'
-                }`}>
-                  <h2 className={`text-xl font-medium leading-relaxed ${
-                    darkMode ? 'text-gray-200' : 'text-gray-800'
-                  }`}>
+                <div
+                  className={`p-6 rounded-xl mb-6 ${
+                    darkMode ? "bg-gray-700/50" : "bg-gray-50"
+                  }`}
+                >
+                  <h2
+                    className={`text-xl font-medium leading-relaxed ${
+                      darkMode ? "text-gray-200" : "text-gray-800"
+                    }`}
+                  >
                     {currentQuestion.questionText}
                   </h2>
                 </div>
@@ -707,44 +714,50 @@ export default function ExamPage() {
                 <div className="space-y-4">
                   {currentQuestion.options.map((option, index) => {
                     const isSelected = answers[currentQuestion.id] === index;
-                    const optionLabels = ['ก', 'ข', 'ค', 'ง'];
+                    const optionLabels = ["ก", "ข", "ค", "ง"];
 
                     return (
                       <Button
                         key={index}
                         variant="outline"
                         className={`answer-option w-full p-5 text-left h-auto justify-start rounded-xl transition-all duration-300 transform hover:scale-[1.02] ${
-                          isSelected 
+                          isSelected
                             ? `border-primary-blue shadow-lg ${
-                                darkMode 
-                                  ? 'bg-blue-500/20 border-blue-400' 
-                                  : 'bg-primary-blue bg-opacity-10 border-primary-blue'
-                              }` 
+                                darkMode
+                                  ? "bg-blue-500/20 border-blue-400"
+                                  : "bg-primary-blue bg-opacity-10 border-primary-blue"
+                              }`
                             : `${
-                                darkMode 
-                                  ? 'border-gray-600 hover:border-gray-500 hover:bg-gray-700/50' 
-                                  : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                                darkMode
+                                  ? "border-gray-600 hover:border-gray-500 hover:bg-gray-700/50"
+                                  : "border-gray-300 hover:border-gray-400 hover:bg-gray-50"
                               }`
                         }`}
                         onClick={() => handleAnswerSelect(index)}
                       >
                         <div className="flex items-center w-full">
-                          <span className={`w-10 h-10 text-sm font-bold rounded-full flex items-center justify-center mr-4 transition-all duration-300 ${
-                            isSelected 
-                              ? "bg-primary-blue text-white shadow-md transform scale-110" 
-                              : `${darkMode ? 'bg-gray-600 text-gray-200' : 'bg-secondary-gray text-gray-600'}`
-                          }`}>
+                          <span
+                            className={`w-10 h-10 text-sm font-bold rounded-full flex items-center justify-center mr-4 transition-all duration-300 ${
+                              isSelected
+                                ? "bg-primary-blue text-white shadow-md transform scale-110"
+                                : `${darkMode ? "bg-gray-600 text-gray-200" : "bg-secondary-gray text-gray-600"}`
+                            }`}
+                          >
                             {optionLabels[index]}
                           </span>
-                          <span className={`flex-1 text-base leading-relaxed transition-colors duration-300 ${
-                            isSelected 
-                              ? `${darkMode ? 'text-blue-300 font-medium' : 'text-primary-blue font-medium'}` 
-                              : `${darkMode ? 'text-gray-200' : 'text-gray-700'}`
-                          }`}>
+                          <span
+                            className={`flex-1 text-base leading-relaxed transition-colors duration-300 ${
+                              isSelected
+                                ? `${darkMode ? "text-blue-300 font-medium" : "text-primary-blue font-medium"}`
+                                : `${darkMode ? "text-gray-200" : "text-gray-700"}`
+                            }`}
+                          >
                             {option}
                           </span>
                           {isSelected && (
-                            <div className="text-primary-blue text-xl ml-2">✓</div>
+                            <div className="text-primary-blue text-xl ml-2">
+                              ✓
+                            </div>
                           )}
                         </div>
                       </Button>
@@ -769,7 +782,9 @@ export default function ExamPage() {
                 {/* Auto-save Status */}
                 <div className="text-xs mb-2">
                   {autoSaveStatus === "saved" && (
-                    <span className="text-green-600">✓ บันทึกอัตโนมัติแล้ว</span>
+                    <span className="text-green-600">
+                      ✓ บันทึกอัตโนมัติแล้ว
+                    </span>
                   )}
                   {autoSaveStatus === "saving" && (
                     <span className="text-blue-600">💾 กำลังบันทึก...</span>
@@ -789,7 +804,7 @@ export default function ExamPage() {
                 </Button>
               ) : (
                 <Button
-                  onClick={() => setShowConfirmSubmit(true)} // Show confirmation dialog
+                  onClick={() => setShowConfirmSubmit(true)}
                   className="px-6 py-3 bg-green-600 hover:bg-green-700"
                 >
                   ส่งข้อสอบ
@@ -800,22 +815,28 @@ export default function ExamPage() {
 
           {/* Sidebar */}
           <div className="lg:col-span-1">
-            <Card className={`sticky top-24 shadow-lg transition-colors ${
-              darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white'
-            }`}>
+            <Card
+              className={`sticky top-24 shadow-lg transition-colors ${
+                darkMode ? "bg-gray-800 border-gray-700" : "bg-white"
+              }`}
+            >
               <CardContent className="p-6">
                 <h3 className="text-lg font-semibold mb-4">สรุปข้อสอบ</h3>
                 <div className="space-y-3 mb-6">
                   <div className="flex justify-between items-center">
                     <span>ตอบแล้ว</span>
-                    <span className="font-medium">{answeredQuestions} / {examQuestions.length}</span>
+                    <span className="font-medium">
+                      {answeredQuestions} / {examQuestions.length}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span>บุ๊กมาร์ก</span>
-                    <span className="font-medium">{bookmarkedQuestions.length}</span>
+                    <span className="font-medium">
+                      {bookmarkedQuestions.length}
+                    </span>
                   </div>
                 </div>
-                
+
                 <div className="mb-4">
                   <Button
                     onClick={() => setShowNavigationGrid(true)}
@@ -832,7 +853,9 @@ export default function ExamPage() {
                   <div className="grid grid-cols-5 gap-1 max-h-60 overflow-y-auto">
                     {examQuestions.map((question, index) => {
                       const isAnswered = answers[question.id] !== undefined;
-                      const isBookmarked = bookmarkedQuestions.includes(question.id);
+                      const isBookmarked = bookmarkedQuestions.includes(
+                        question.id,
+                      );
                       const isCurrent = index === currentQuestionIndex;
 
                       return (
@@ -843,11 +866,12 @@ export default function ExamPage() {
                           onClick={() => setCurrentQuestionIndex(index)}
                           className={`
                             h-8 text-xs p-0 min-w-0
-                            ${isCurrent
-                              ? "bg-blue-600 text-white border-blue-600"
-                              : isAnswered
-                                ? "bg-green-500 text-white border-green-500"
-                                : "bg-white text-gray-700 border-gray-300"
+                            ${
+                              isCurrent
+                                ? "bg-blue-600 text-white border-blue-600"
+                                : isAnswered
+                                  ? "bg-green-500 text-white border-green-500"
+                                  : "bg-white text-gray-700 border-gray-300"
                             }
                             ${isBookmarked ? "ring-1 ring-yellow-400" : ""}
                           `}
@@ -867,38 +891,55 @@ export default function ExamPage() {
       {/* Submit Confirmation Modal */}
       {showConfirmSubmit && (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 backdrop-blur-sm">
-          <Card className={`w-full max-w-lg mx-4 shadow-2xl border transition-colors ${
-            darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
-          }`}>
+          <Card
+            className={`w-full max-w-lg mx-4 shadow-2xl border transition-colors ${
+              darkMode
+                ? "bg-gray-800 border-gray-700"
+                : "bg-white border-gray-200"
+            }`}
+          >
             <CardContent className="pt-8 pb-6 text-center">
               <div className="mb-6">
                 <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
                   <span className="text-3xl">📝</span>
                 </div>
-                <h2 className={`text-2xl font-bold mb-3 ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>
+                <h2
+                  className={`text-2xl font-bold mb-3 ${darkMode ? "text-gray-200" : "text-gray-800"}`}
+                >
                   ยืนยันการส่งข้อสอบ
                 </h2>
-                <div className={`text-base leading-relaxed ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                <div
+                  className={`text-base leading-relaxed ${darkMode ? "text-gray-300" : "text-gray-600"}`}
+                >
                   <p className="mb-2">
-                    คุณได้ตอบคำถาม <span className="font-semibold text-green-600">{answeredQuestions}</span> จาก{" "}
-                    <span className="font-semibold">{examQuestions.length}</span> ข้อแล้ว
+                    คุณได้ตอบคำถาม{" "}
+                    <span className="font-semibold text-green-600">
+                      {answeredQuestions}
+                    </span>{" "}
+                    จาก{" "}
+                    <span className="font-semibold">
+                      {examQuestions.length}
+                    </span>{" "}
+                    ข้อแล้ว
                   </p>
                   <p>ต้องการส่งข้อสอบหรือไม่?</p>
                 </div>
               </div>
               <div className="flex justify-center space-x-4">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => setShowConfirmSubmit(false)}
                   className={`px-6 py-3 rounded-xl font-medium ${
-                    darkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : ''
+                    darkMode
+                      ? "border-gray-600 text-gray-300 hover:bg-gray-700"
+                      : ""
                   }`}
                 >
                   ยกเลิก
                 </Button>
-                <Button 
-                  onClick={handleSubmitExam} 
-                  disabled={submitExamMutation.isPending} 
+                <Button
+                  onClick={handleSubmitExam}
+                  disabled={submitExamMutation.isPending}
                   className="px-6 py-3 bg-green-600 hover:bg-green-700 rounded-xl font-medium text-white shadow-lg disabled:opacity-50"
                 >
                   {submitExamMutation.isPending ? (
